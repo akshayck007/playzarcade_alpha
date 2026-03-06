@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  username  String   @unique
+  xp        Int      @default(0)
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  scores    Score[]
+  likes     Like[]
+}
+
+model Game {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String
+  seoContent  String?
+  thumbnail   String
+  previewVideo String?
+  iframeUrl   String
+  category    String
+  tags        String[] @default([])
+  trending    Boolean  @default(false)
+  isFeatured  Boolean  @default(false)
+  playCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  scores      Score[]
+  sectionItems SectionItem[]
+  likes       Like[]
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  gameId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+}
+
+model Score {
+  id        String   @id @default(cuid())
+  value     Int
+  userId    String
+  gameId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  game      Game     @relation(fields: [gameId], references: [id])
+
+  @@index([gameId])
+}
+
+model Settings {
+  id           String   @id @default("global")
+  siteName     String   @default("PlayZ Arcade")
+  defaultTheme String   @default("dark")
+  adsTxt       String?  @default("gamepix.com, ZA727, DIRECT, f08c47fec0942fa0")
+  updatedAt    DateTime @updatedAt
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  items     SectionItem[]
+}
+
+model SectionItem {
+  id        String   @id @default(cuid())
+  sectionId String
+  gameId    String
+  order     Int      @default(0)
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, gameId])
+}
